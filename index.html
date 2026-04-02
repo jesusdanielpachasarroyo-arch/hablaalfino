@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Habla Alfino</title>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+
+<style>
+body{
+margin:0;
+font-family:'Segoe UI';
+background:#0f172a;
+color:white;
+}
+
+/* HERO */
+.hero{
+height:100vh;
+background:linear-gradient(rgba(0,0,0,0.6),rgba(0,0,0,0.6)),url("alfa.jpg");
+background-size:cover;
+background-position:center;
+display:flex;
+flex-direction:column;
+justify-content:center;
+align-items:center;
+}
+
+.titulo{
+font-size:60px;
+font-weight:bold;
+text-shadow:0 5px 20px rgba(0,0,0,0.8);
+}
+
+.sub{
+font-size:20px;
+opacity:0.9;
+}
+
+/* FORM */
+.form-box{
+background:#1e293b;
+padding:20px;
+border-radius:15px;
+width:60%;
+margin:30px auto;
+text-align:center;
+position:relative;
+}
+
+.admin-btn{
+position:absolute;
+top:10px;
+right:10px;
+background:#020617;
+border:none;
+color:white;
+padding:10px;
+border-radius:50%;
+cursor:pointer;
+}
+
+/* TITULOS */
+.titulo-seccion{
+text-align:center;
+font-size:30px;
+margin-bottom:15px;
+font-weight:600;
+}
+
+/* BOTONES */
+.tipo-box{
+display:flex;
+justify-content:center;
+gap:10px;
+}
+
+.tipo-btn{
+padding:10px 20px;
+border:none;
+border-radius:20px;
+cursor:pointer;
+background:#334155;
+color:white;
+opacity:0.5;
+transition:0.3s;
+}
+
+.tipo-btn.activo{
+opacity:1;
+}
+
+.tipo-btn.activo.queja{
+background:#ef4444;
+}
+
+.tipo-btn.activo.sugerencia{
+background:#10b981;
+}
+
+textarea{
+width:100%;
+height:100px;
+margin-top:10px;
+border-radius:10px;
+border:none;
+padding:10px;
+}
+
+.btn{
+margin-top:10px;
+padding:10px 20px;
+border:none;
+border-radius:20px;
+background:#10b981;
+color:white;
+cursor:pointer;
+}
+
+/* TABLON */
+.tablon{
+display:flex;
+gap:20px;
+justify-content:center;
+}
+
+.columna{
+width:40%;
+}
+
+.mensaje{
+background:#1e293b;
+padding:10px;
+margin:10px;
+border-radius:10px;
+}
+
+/* REACCIONES */
+.icono{
+cursor:pointer;
+margin-right:10px;
+font-size:18px;
+}
+
+/* BORRAR */
+.borrar-icon{
+cursor:pointer;
+margin-top:5px;
+font-size:18px;
+color:#ef4444;
+}
+</style>
+</head>
+
+<body>
+
+<div class="hero">
+<h1 class="titulo">Habla Alfino</h1>
+<p class="sub">100% anónimo • 100% seguro</p>
+</div>
+
+<div class="form-box">
+
+<!-- 🔥 AQUI VA -->
+<h2 class="titulo-seccion">Envíanos tu mensaje</h2>
+
+<button class="admin-btn" onclick="activarAdmin()">⚙️</button>
+
+<div class="tipo-box">
+<button id="btnQ" class="tipo-btn activo queja" onclick="setTipo('queja')">Queja</button>
+<button id="btnS" class="tipo-btn sugerencia" onclick="setTipo('sugerencia')">Sugerencia</button>
+</div>
+
+<textarea id="texto" placeholder="Escribe tu mensaje..."></textarea>
+<button class="btn" onclick="publicar()">Enviar</button>
+
+</div>
+
+<!-- 🔥 CAMBIADO -->
+<h2 class="titulo-seccion">Tablón</h2>
+
+<div class="tablon">
+
+<div class="columna">
+<h3 style="color:#ef4444">Quejas</h3>
+<div id="quejas"></div>
+</div>
+
+<div class="columna">
+<h3 style="color:#10b981">Sugerencias</h3>
+<div id="sugerencias"></div>
+</div>
+
+</div>
+
+<script>
+
+const firebaseConfig = {
+apiKey: "AIzaSyA6MuDPJFBD72Hxk3SldzBwLzTI2PjBfUo",
+authDomain: "hablaalfino.firebaseapp.com",
+projectId: "hablaalfino"
+};
+
+firebase.initializeApp(firebaseConfig);
+const db = firebase.firestore();
+
+// ADMIN
+let admin = localStorage.getItem("admin")==="true";
+
+function activarAdmin(){
+let c=prompt("Clave:");
+if(c==="1739"){
+localStorage.setItem("admin","true");
+location.reload();
+}
+}
+
+// TIPO
+let tipo="queja";
+
+function setTipo(t){
+tipo=t;
+
+btnQ.classList.remove("activo");
+btnS.classList.remove("activo");
+
+if(t==="queja"){
+btnQ.classList.add("activo");
+}else{
+btnS.classList.add("activo");
+}
+}
+
+// PUBLICAR
+function publicar(){
+let texto=document.getElementById("texto").value;
+
+if(!texto.trim()){
+alert("Escribe algo");
+return;
+}
+
+db.collection("mensajes").add({
+texto,
+tipo,
+likes:0,
+dislikes:0
+});
+
+document.getElementById("texto").value="";
+}
+
+// MOSTRAR
+db.collection("mensajes").onSnapshot(snap=>{
+quejas.innerHTML="";
+sugerencias.innerHTML="";
+
+snap.forEach(doc=>{
+let m=doc.data();
+let id=doc.id;
+
+if(!m.texto) return;
+
+let div=document.createElement("div");
+div.className="mensaje";
+
+let borrar = admin ? `<div class="borrar-icon" onclick="borrar('${id}')">🗑️</div>` : "";
+
+div.innerHTML=`
+<p>${m.texto}</p>
+
+<div>
+<span class="icono" onclick="like('${id}',${m.likes||0},${m.dislikes||0})">❤️ ${m.likes||0}</span>
+<span class="icono" onclick="dislike('${id}',${m.likes||0},${m.dislikes||0})">👎 ${m.dislikes||0}</span>
+</div>
+
+${borrar}
+`;
+
+if(m.tipo==="queja") quejas.appendChild(div);
+else sugerencias.appendChild(div);
+});
+});
+
+// VOTOS
+function like(id,l,d){
+let voto = localStorage.getItem("voto_"+id);
+
+if(voto==="like") return;
+
+if(voto==="dislike"){ d--; l++; } else { l++; }
+
+localStorage.setItem("voto_"+id,"like");
+
+db.collection("mensajes").doc(id).update({likes:l,dislikes:d});
+}
+
+function dislike(id,l,d){
+let voto = localStorage.getItem("voto_"+id);
+
+if(voto==="dislike") return;
+
+if(voto==="like"){ l--; d++; } else { d++; }
+
+localStorage.setItem("voto_"+id,"dislike");
+
+db.collection("mensajes").doc(id).update({likes:l,dislikes:d});
+}
+
+// BORRAR
+function borrar(id){
+if(confirm("¿Seguro de eliminar este mensaje?")){
+db.collection("mensajes").doc(id).delete();
+}
+}
+
+</script>
+
+</body>
+</html>
